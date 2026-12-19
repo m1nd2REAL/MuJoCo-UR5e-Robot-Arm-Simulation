@@ -19,6 +19,50 @@
 
 该目标使用本机 `~/.local/src/mujoco-studio-zh-4.2.0` 的双语 Studio 源码和 C++20 构建环境，以及 `~/.local/opt/mujoco-studio-zh-4.2.0/bin` 的资源。编译产物位于 `build/studio/`，不替换已安装的 Studio。
 
+## 实验 02 · 末端位姿逆运动学
+
+```bash
+./studio/build.sh
+./build/studio/ur5e_studio --ik
+```
+
+在标题含有 `UR5e IK` 的窗口中，青色圆环标出参考轨迹，橙色小球表示当前目标点。机械臂以 `attachment_site` 为末端，保持 `home` 的朝向，在世界 XZ 平面画圆。当前半径 0.10 m，周期 8 秒，起点在圆的最高处。启动时省略 `--ik` 可回到 J1 实验。
+
+- [轨迹和控制](apps/02_ik_control.cpp) 中的 `sCircleTarget` 生成目标位姿，`dRadius` 控制半径。[头文件](include/arm_sim/ik.hpp) 中的 `dPeriod` 控制周期。修改后需要重新编译。若调整半径，同步修改测试中的直径期望值。
+- [IK 求解器](src/ik.cpp) 使用六个转动关节的雅可比矩阵和阻尼最小二乘法。位置以米表示，姿态使用世界坐标系下的单位四元数，分量顺序为 w、x、y、z。返回六个关节角，单位为弧度，顺序与 `qpos` 一致。
+- [控制器](apps/02_ik_control.cpp) 以上次解作为迭代初值，按执行器与关节的映射写入 `ctrl`。它为本模型的位置伺服加入目标速度和重力补偿，所以 `ctrl` 与 IK 解可能略有不同。除启动和重置外，控制器不会直接改动仿真关节位置。
+
+### 求解单个目标位姿
+
+在已加载当前 UR5e 模型的程序中包含 `arm_sim/ik.hpp`。下例将目标设为从 `home` 沿世界 X 正方向移动 5 cm，保持原朝向。调用者提供的 `pdSolution` 需要容纳 6 个 `double`。
+
+```cpp
+bool bOffsetX(const mjModel* pModel, const mjData* pData, double* pdSolution)
+{
+    arm_sim::Ur5eIk sIk;
+    if (!sIk.bInit(pModel))
+    {
+        return false;
+    }
+    arm_sim::Pose sTarget = sIk.sHomePose();
+    sTarget.adPosition[0] += 0.05;
+    return sIk.bSolve(&sTarget, pData->qpos, pdSolution);
+}
+```
+
+`pData->qpos` 通过指针访问当前关节角数组，用作求解初值。连续跟踪时每次加载模型只初始化一次求解器。若目标无效或迭代未收敛，`bSolve` 返回 `false` 并保留输出。Studio 演示会停止更新指令，直到重置。该求解器针对本项目的 UR5e 模型，限制关节角，不做避障规划。
+
+### 无窗口验证
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+./build/ur5e_ik_test models/ur5e/scene.xml
+ctest --test-dir build --output-on-failure
+```
+
+[测试](tests/ik_test.cpp) 分别检查位姿求解精度和完整圆周的实际跟踪误差，并覆盖不可达目标、无效四元数、关节和控制限位、碰撞接触及仿真警告。
+
 ## 六轴往返演示（独立 SDL2 窗口）
 
 在工程根目录执行。依赖 CMake、C++17 编译器、MuJoCo 4.2 和 SDL2 开发包。本机的 MuJoCo 安装路径已加入 CMake 搜索范围，其他位置可通过 `-Dmujoco_DIR=/安装目录/lib/cmake/mujoco` 指定。

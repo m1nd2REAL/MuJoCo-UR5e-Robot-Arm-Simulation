@@ -8,7 +8,10 @@ add_subdirectory("${STUDIO_SRC}" studio_zh EXCLUDE_FROM_ALL)
 get_target_property(files mujoco_studio_zh SOURCES)
 list(FILTER files EXCLUDE REGEX "/studio/main[.]cc$")
 set_property(TARGET mujoco_studio_zh PROPERTY SOURCES "${files}")
-target_sources(mujoco_studio_zh PRIVATE main.cpp ../apps/01_joint_control.cpp)
+set(arm_sources main.cpp ../apps/01_joint_control.cpp ../apps/02_ik_control.cpp ../src/ik.cpp)
+target_sources(mujoco_studio_zh PRIVATE ${arm_sources})
+set_source_files_properties(${arm_sources} TARGET_DIRECTORY mujoco_studio_zh
+  PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 target_compile_definitions(mujoco_studio_zh PRIVATE ARM_SCENE="${CMAKE_CURRENT_SOURCE_DIR}/../models/ur5e/scene.xml")
 set_target_properties(mujoco_studio_zh PROPERTIES
   OUTPUT_NAME ur5e_studio RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
