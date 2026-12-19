@@ -1,0 +1,39 @@
+<mujoco model="Planar motion">
+  <compiler angle="radian"/>
+  <option timestep="0.002" integrator="implicitfast"/>
+  <statistic center="0 0 0" extent="3.9"/>
+  <visual>
+    <global azimuth="90" elevation="-90"/>
+  </visual>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" width="256" height="256"
+             rgb1=".88 .91 .95" rgb2=".79 .84 .90"/>
+    <material name="floor" texture="grid" texuniform="true" texrepeat="2 2"/>
+  </asset>
+  <worldbody>
+    <light pos="0 -1 4" dir="0 .2 -1"/>
+    <geom type="plane" size="2.4 1.4 .05" material="floor"/>
+    <camera name="top" pos="0 0 5" projection="orthographic" fovy="3.2"/>
+
+    <!-- 三个关节都属于同一个刚体，先平移，再绕经过自身中心的轴旋转。 -->
+    <body name="platform" pos="0 0 0.08">
+      <joint name="x" type="slide" axis="1 0 0"/>
+      <joint name="y" type="slide" axis="0 1 0"/>
+      <joint name="yaw" type="hinge" axis="0 0 1"/>
+
+      <inertial pos="0 0 0" mass="1" diaginertia=".011 .02 .03"/>
+      <geom type="box" size=".24 .16 .06" rgba=".09 .20 .32 1"/>
+      <!-- 橙色箭头标出平台的局部 +X 方向。 -->
+      <site type="capsule" fromto=".10 -.075 .062 .19 0 .062" size=".015" rgba="1 .52 .08 1"/>
+      <site type="capsule" fromto=".10 .075 .062 .19 0 .062" size=".015" rgba="1 .52 .08 1"/>
+      <site type="cylinder" pos="0 0 .063" size=".038 .005" rgba="1 1 1 1"/>
+    </body>
+  </worldbody>
+
+  <!-- 在 Studio 的 Controls 面板调节目标位置。平移用米，转角用弧度。 -->
+  <actuator>
+    <position name="X" joint="x" kp="625" kv="50" ctrlrange="-1.5 1.5"/>
+    <position name="Y" joint="y" kp="625" kv="50" ctrlrange="-.8 .8"/>
+    <position name="Yaw" joint="yaw" kp="18.75" kv="1.5" ctrlrange="-3.141593 3.141593"/>
+  </actuator>
+</mujoco>
